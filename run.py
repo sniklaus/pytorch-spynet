@@ -38,16 +38,18 @@ for strOption, strArg in getopt.getopt(sys.argv[1:], '', [
 backwarp_tenGrid = {}
 
 def backwarp(tenInput, tenFlow):
-    if str(tenFlow.shape) not in backwarp_tenGrid:
+    objKey = (tenFlow.shape[2], tenFlow.shape[3], tenFlow.device, tenFlow.dtype)
+
+    if objKey not in backwarp_tenGrid:
         tenHor = torch.linspace(-1.0, 1.0, tenFlow.shape[3]).view(1, 1, 1, -1).repeat(1, 1, tenFlow.shape[2], 1)
         tenVer = torch.linspace(-1.0, 1.0, tenFlow.shape[2]).view(1, 1, -1, 1).repeat(1, 1, 1, tenFlow.shape[3])
 
-        backwarp_tenGrid[str(tenFlow.shape)] = torch.cat([ tenHor, tenVer ], 1).cuda()
+        backwarp_tenGrid[objKey] = torch.cat([ tenHor, tenVer ], 1).cuda()
     # end
 
     tenFlow = torch.cat([ tenFlow[:, 0:1, :, :] * (2.0 / (tenInput.shape[3] - 1.0)), tenFlow[:, 1:2, :, :] * (2.0 / (tenInput.shape[2] - 1.0)) ], 1)
 
-    return torch.nn.functional.grid_sample(input=tenInput, grid=(backwarp_tenGrid[str(tenFlow.shape)] + tenFlow).permute(0, 2, 3, 1), mode='bilinear', padding_mode='border', align_corners=True)
+    return torch.nn.functional.grid_sample(input=tenInput, grid=(backwarp_tenGrid[objKey] + tenFlow).permute(0, 2, 3, 1), mode='bilinear', padding_mode='border', align_corners=True)
 # end
 
 ##########################################################
